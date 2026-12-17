@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Dubias model detector",
+    "description": "Score pasted numeric replies or check an API channel against Dubias language-model fingerprints. Rankings are closed-set evidence, not proof of identity.",
+    "detail": "docs/DETAIL.md"
+  }
+}

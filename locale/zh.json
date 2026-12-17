@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Dubias 降智检测",
+    "description": "用 Dubias 数字指纹分析已有回答，或检测一个 API 渠道可能接入的模型。结果只是在参考库内的候选排序，不是身份证明。",
+    "detail": "docs/DETAIL.md"
+  }
+}

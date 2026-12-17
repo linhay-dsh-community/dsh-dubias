@@ -1,0 +1,5 @@
+- insert:
+    - id: linhey-dubias
+      name: '@linhey/dsh-dubias'
+      config:
+        apiKeyEnv: DUBIAS_API_KEY

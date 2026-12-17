@@ -1,0 +1,17 @@
+{
+  "name": "@linhey/dsh-dubias",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Detect the likely language model behind an API with Dubias fingerprints.",
+  "engines": { "dsh": "^0.3.0-rc.3" },
+  "dependencies": { "lmfpd-sdk": "^0.2.2" },
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["index.js", "protocol.js", "cordis.patch.yml", "locale/*.json", "docs", "icon.svg"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}
