@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "description": "Detect the likely language model behind an API with Dubias fingerprints.",
+  "license": "MIT",
+  "homepage": "https://github.com/linhay-dsh-community/dsh-dubias#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/linhay-dsh-community/dsh-dubias.git" },
+  "bugs": { "url": "https://github.com/linhay-dsh-community/dsh-dubias/issues" },
   "engines": { "dsh": "^0.3.0-rc.3" },
   "dependencies": { "lmfpd-sdk": "^0.2.2" },
   "exports": {
