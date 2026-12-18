@@ -10,6 +10,6 @@
 - 结果会显示 `target_model`：当前模型测试由 Agent 传入本会话当前模型名，外部 API 检测则显示请求中的 `model`。
 - `mode: "detect"` 对 OpenAI Responses、OpenAI Chat Completions、Anthropic Messages 或 Gemini 兼容接口发起一轮检测。需要填写 `base_url` 和 `model`，API 密钥从插件配置的凭据环境变量读取。
 
-Dubias 首次使用时会从上游下载并缓存约 3.6 MB 的参考数据。检测结果只覆盖公开参考库中的模型。实际模型不在库中时，也可能被排到最接近的候选，不能把排名或置信度当作身份证明。
+Dubias 首次使用时会从上游下载并缓存约 7.3 MB 的参考数据。SDK 0.3.0 起，三条完整回答的评分会对初排的前列候选再重排，并沿用配套校准。检测结果只覆盖公开参考库中的模型。实际模型不在库中时，也可能被排到最接近的候选，不能把排名或置信度当作身份证明。
 
 上游项目和算法来自 [Ikaleio/dubias](https://github.com/Ikaleio/dubias)，遵循 MIT 许可证。

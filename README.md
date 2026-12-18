@@ -14,7 +14,7 @@ Results are a closed-set ranking against Dubias's public reference bank. They ar
 
 ## Upstream
 
-The detector is powered by [`lmfpd-sdk`](https://www.npmjs.com/package/lmfpd-sdk), from [Ikaleio/dubias](https://github.com/Ikaleio/dubias), under the MIT license.
+The detector is powered by [`lmfpd-sdk`](https://www.npmjs.com/package/lmfpd-sdk) `^0.3.0`, from [Ikaleio/dubias](https://github.com/Ikaleio/dubias), under the MIT license. SDK 0.3.0 adds shortlist ranking for complete three-answer groups.
 
 ## Development
 
