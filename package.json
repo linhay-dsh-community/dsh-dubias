@@ -10,6 +10,9 @@
   "bugs": { "url": "https://github.com/linhay-dsh-community/dsh-dubias/issues" },
   "engines": { "dsh": "^0.3.0-rc.3" },
   "dependencies": { "lmfpd-sdk": "^0.2.2" },
+  "scripts": {
+    "test": "ELECTRON_RUN_AS_NODE=1 \"${DSH_NODE_EXECUTABLE:?}\" --test test/*.mjs"
+  },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",

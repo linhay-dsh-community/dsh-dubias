@@ -2,7 +2,7 @@
 
 This DeepSeek Harness plugin adds the `dubias_detect` host tool.
 
-- Use `/dubias` in the command list. It is the explicit trigger for a current-model test. Each run asks the SDK to generate three distinct challenges, passes each exact challenge to a parallel subagent, and scores the returned replies with their matching expected counts. The SDK challenge wording controls whether accidental duplicates are allowed.
+- Use `/dubias` in the command list. The entry is named 「降智检测」 in Chinese with its own icon. It is the explicit trigger for a current-model test. Each run asks the SDK to generate three distinct challenges, passes each exact challenge to a parallel subagent, and scores the returned replies with their matching expected counts. The SDK challenge wording controls whether accidental duplicates are allowed. Extra instructions can follow the command: `/dubias <instructions>`.
 - Score one to three pasted numeric replies with `mode: "score"`.
 - Each scored reply must contain exactly its declared `expected_count` valid integers. Mismatched samples are rejected before scoring.
 - Results include `target_model`: pass the current session model for `score`, or the requested API model for `detect`.
@@ -21,4 +21,7 @@ The detector is powered by [`lmfpd-sdk`](https://www.npmjs.com/package/lmfpd-sdk
 ```sh
 node --check index.js
 node --check protocol.js
+node --check client.js
+npm install --ignore-scripts
+npm test
 ```
