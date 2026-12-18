@@ -1,28 +1,77 @@
 import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
+import { existsSync } from 'node:fs'
 import { prepare, renderResult } from './protocol.js'
 
 export const name = 'dubias'
-export const inject = ['tools', 'credentials', 'profileContext']
+export const inject = ['tools', 'commands', 'credentials', 'profileContext']
 
 let detectorPromise
 
+function runtimeRequire() {
+  const executableDir = dirname(process.execPath)
+  const candidates = [
+    join(executableDir, '../Resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-tools/package.json'),
+    join(executableDir, '../Resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/dsh-tools/package.json'),
+  ]
+  const packageJson = candidates.find(existsSync)
+  if (!packageJson) throw new Error('DeepSeek Harness runtime packages were not found next to the app executable')
+  return createRequire(packageJson)
+}
+
 async function loadDetector() {
-  detectorPromise ??= import('lmfpd-sdk').then(({ loadDetector: load }) => load())
+  detectorPromise ??= import('lmfpd-sdk').then(async ({ loadDetector: load, parseNumbers }) => ({
+    detector: await load(),
+    parseNumbers,
+  })).catch((error) => {
+    detectorPromise = undefined
+    throw error
+  })
   return detectorPromise
 }
 
 export function apply(ctx, { apiKeyEnv = 'DUBIAS_API_KEY' } = {}) {
   const load = createRequire(ctx.profileContext.installAnchor)
+  const { createUserMessage } = runtimeRequire()('@deepseek-ai/dsh-llm')
   const { credentialRef } = load('@deepseek-ai/dsh-credentials')
   const ref = credentialRef(apiKeyEnv)
+  ctx.effect(() => ctx.commands.register({
+    name: 'dubias',
+    description: '降智检测：测试当前模型',
+    input: { hint: '[optional instructions]' },
+    async handler({ agent, rawInput }) {
+      const extra = rawInput.trim()
+      const { generateChallenges } = await import('lmfpd-sdk')
+      const challenges = generateChallenges(3)
+      const [first, second, third] = challenges
+      agent.steer(createUserMessage({
+        content: [{
+          type: 'text',
+          text: [
+            'Test the current model and current reasoning setting with Dubias by using subagents.',
+            'Immediately start three independent subagents in parallel. Give each child exactly one of the following SDK-generated challenges, preserving the wording and expected count for that child.',
+            `Child 1 expected_count=${first.expected_count}. Challenge: ${first.prompt}`,
+            `Child 2 expected_count=${second.expected_count}. Challenge: ${second.prompt}`,
+            `Child 3 expected_count=${third.expected_count}. Challenge: ${third.prompt}`,
+            `Wait for all three child results. Then call dubias_detect with mode score and expected_count ${first.expected_count}, ${second.expected_count}, and ${third.expected_count} for the corresponding replies, in that order.`,
+            'When calling dubias_detect, pass target_model with the exact current model name shown by this session. Directly summarize the target model, three child samples, returned ranking and scores, and state that the result is a closed-set fingerprint rather than proof of model identity.',
+            extra ? `Additional user instructions: ${extra}` : '',
+          ].filter(Boolean).join('\n'),
+        }],
+        source: { kind: 'user' },
+      }))
+      return { kind: 'success', text: 'Started a Dubias test for the current model.' }
+    },
+  }), 'dubias.command')
   ctx.effect(() => ctx.tools.register({
     name: 'dubias_detect',
-    description: 'When the user explicitly asks to check whether an API is routing to the claimed language model, use Dubias. It fingerprints numeric replies against the public reference bank. It can score pasted replies offline or run one detection round against an OpenAI Responses, Chat Completions, Anthropic Messages, or Gemini-compatible API. Results are a closed-set ranking and are not proof of model identity.',
+     description: 'Use only when the user explicitly invokes Dubias or asks you to call dubias_detect. For a current-model test started by /dubias, use three SDK-generated distinct number challenges and pass their exact expected counts to this tool in the same order. Duplicate values are allowed when the SDK challenge allows them. For an external API path, use mode detect. Dubias fingerprints numeric replies against the public reference bank. Results are a closed-set ranking and are not proof of model identity.',
     parameters: {
       type: 'object',
       properties: {
         mode: { type: 'string', enum: ['score', 'detect'], description: 'score pasted replies or detect a configured API channel' },
-        replies: { type: 'array', items: { type: 'object', properties: { text: { type: 'string' }, expected_count: { type: 'integer', minimum: 1 } }, required: ['text', 'expected_count'], additionalProperties: false }, minItems: 1, maxItems: 3 },
+         replies: { type: 'array', items: { type: 'object', properties: { text: { type: 'string' }, expected_count: { type: 'integer', minimum: 1 } }, required: ['text', 'expected_count'], additionalProperties: false }, minItems: 1, maxItems: 3 },
+         target_model: { type: 'string', description: 'The model name passed to the target API or the current session model being tested.' },
         base_url: { type: 'string', description: 'API base URL used in detect mode' },
         model: { type: 'string', description: 'Model name claimed by the API channel' },
         api: { type: 'string', enum: ['responses', 'chat_completions', 'messages', 'gemini'] },
@@ -40,9 +89,18 @@ export function apply(ctx, { apiKeyEnv = 'DUBIAS_API_KEY' } = {}) {
     timeoutMs: 3_600_000,
     async execute(raw, { signal }) {
       const request = prepare(raw)
-      const detector = await loadDetector()
+      const { detector, parseNumbers } = await loadDetector()
       signal.throwIfAborted()
-      if (request.mode === 'score') return { mode: 'score', analysis: detector.analyze(request.replies, { strict: request.strict }) }
+        if (request.mode === 'score') {
+        const replies = request.replies.map((reply, index) => {
+          const parsedCount = parseNumbers(reply.text).length
+          if (parsedCount !== reply.expected_count) {
+            throw new Error(`replies[${index}] contains ${parsedCount} valid integers, expected exactly ${reply.expected_count}.`)
+          }
+          return reply
+        })
+        return { mode: 'score', target_model: request.targetModel || null, analysis: detector.analyze(replies, { strict: request.strict }) }
+      }
       const credentials = await ctx.credentials.resolve(ref)
       const apiKey = credentials?.value?.trim()
       if (!apiKey) throw new Error(`Configure ${ref} on the DSH host before using Dubias.`)
@@ -58,7 +116,7 @@ export function apply(ctx, { apiKeyEnv = 'DUBIAS_API_KEY' } = {}) {
         stream: request.stream,
         timeout: request.timeout,
       }, { signal })
-      return { mode: 'detect', ...result }
+       return { mode: 'detect', target_model: request.model, ...result }
     },
   }), 'dubias.tool')
 }

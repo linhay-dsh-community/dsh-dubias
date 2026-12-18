@@ -17,7 +17,7 @@ export function prepare(raw) {
       }
       return { text, expected_count: expectedCount }
     })
-    return { mode, replies, strict: Boolean(input.strict) }
+    return { mode, replies, strict: Boolean(input.strict), targetModel: String(input.target_model ?? '').trim() }
   }
   const baseUrl = String(input.base_url ?? '').trim()
   const model = String(input.model ?? '').trim()
@@ -38,6 +38,6 @@ export function prepare(raw) {
   }
 }
 
-export function renderResult(value) {
+export function renderResult(_args, value) {
   return [{ type: 'text', text: JSON.stringify(value) }]
 }

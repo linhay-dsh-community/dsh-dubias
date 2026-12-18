@@ -2,7 +2,10 @@
 
 This DeepSeek Harness plugin adds the `dubias_detect` host tool.
 
+- Use `/dubias` in the command list. It is the explicit trigger for a current-model test. Each run asks the SDK to generate three distinct challenges, passes each exact challenge to a parallel subagent, and scores the returned replies with their matching expected counts. The SDK challenge wording controls whether accidental duplicates are allowed.
 - Score one to three pasted numeric replies with `mode: "score"`.
+- Each scored reply must contain exactly its declared `expected_count` valid integers. Mismatched samples are rejected before scoring.
+- Results include `target_model`: pass the current session model for `score`, or the requested API model for `detect`.
 - Run one Dubias detection round against an OpenAI Responses, OpenAI Chat Completions, Anthropic Messages, or Gemini-compatible API with `mode: "detect"`.
 
 The tool reads the API key from the configured DSH credential reference. The default environment variable name is `DUBIAS_API_KEY`. It never writes a key into the workspace.
